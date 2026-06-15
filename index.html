@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Profile Card Generator</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; padding: 2rem; }
+    h1 { text-align: center; color: white; font-size: 2rem; margin-bottom: 0.3rem; }
+    .subtitle { text-align: center; color: rgba(255,255,255,0.75); margin-bottom: 2rem; font-size: 0.9rem; }
+    .layout { display: grid; grid-template-columns: 380px 1fr; gap: 2rem; max-width: 1100px; margin: 0 auto; }
+    @media(max-width:800px){ .layout { grid-template-columns: 1fr; } }
+    .form-card { background: white; border-radius: 16px; padding: 1.8rem; box-shadow: 0 8px 30px rgba(0,0,0,0.15); align-self: start; }
+    .form-card h2 { font-size: 1.1rem; color: #2d3748; margin-bottom: 1.2rem; }
+    label { display: block; font-size: 0.82rem; color: #4a5568; font-weight: 600; margin-bottom: 0.3rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    input, textarea { width: 100%; border: 2px solid #e2e8f0; border-radius: 8px; padding: 0.65rem 0.9rem; font-size: 0.95rem; font-family: inherit; margin-bottom: 1rem; transition: border-color 0.2s; }
+    textarea { height: 90px; resize: vertical; }
+    input:focus, textarea:focus { outline: none; border-color: #667eea; }
+    .btn { width: 100%; background: linear-gradient(135deg, #667eea, #764ba2); color: white; border: none; padding: 0.75rem; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
+    .btn:hover { opacity: 0.9; }
+    .cards-section h2 { color: white; margin-bottom: 1rem; font-size: 1.1rem; }
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 1.2rem; }
+    .profile-card { background: white; border-radius: 14px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.12); transition: transform 0.2s; }
+    .profile-card:hover { transform: translateY(-4px); }
+    .card-banner { height: 70px; background: linear-gradient(135deg, #667eea, #764ba2); }
+    .card-body { padding: 0 1.2rem 1.2rem; position: relative; }
+    .avatar { width: 70px; height: 70px; border-radius: 50%; border: 3px solid white; object-fit: cover; margin-top: -35px; background: #e2e8f0; display: block; }
+    .avatar-placeholder { width: 70px; height: 70px; border-radius: 50%; border: 3px solid white; margin-top: -35px; background: #667eea; display: flex; align-items: center; justify-content: center; color: white; font-size: 1.6rem; font-weight: 700; }
+    .card-name { font-size: 1.1rem; font-weight: 700; color: #2d3748; margin-top: 0.6rem; }
+    .card-role { font-size: 0.8rem; color: #667eea; font-weight: 600; margin-top: 0.1rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    .card-bio { font-size: 0.88rem; color: #718096; margin-top: 0.5rem; line-height: 1.5; }
+    .del-btn { float: right; background: none; border: none; color: #fc8181; cursor: pointer; font-size: 0.95rem; margin-top: 0.8rem; padding: 0.2rem 0.4rem; border-radius: 4px; }
+    .del-btn:hover { background: #fff5f5; }
+    .empty { color: rgba(255,255,255,0.7); font-style: italic; }
+  </style>
+</head>
+<body>
+  <h1>🪪 Profile Card Generator</h1>
+  <p class="subtitle">Fill in the form and generate a beautiful profile card</p>
+
+  <div class="layout">
+    <div class="form-card">
+      <h2>Create Profile</h2>
+      <label>Full Name *</label>
+      <input type="text" id="name" placeholder="Jane Doe" />
+      <label>Role / Title</label>
+      <input type="text" id="role" placeholder="Software Engineer" />
+      <label>Bio</label>
+      <textarea id="bio" placeholder="A short bio about this person..."></textarea>
+      <label>Avatar Image URL</label>
+      <input type="url" id="imageUrl" placeholder="https://example.com/photo.jpg" />
+      <button class="btn" onclick="createProfile()">Generate Card</button>
+    </div>
+
+    <div class="cards-section">
+      <h2>Generated Cards</h2>
+      <div class="cards-grid" id="cardsGrid">
+        <p class="empty">Loading profiles...</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API = 'http://localhost:5001';
+
+    async function loadProfiles() {
+      const res = await fetch(`${API}/profiles`);
+      const profiles = await res.json();
+      const grid = document.getElementById('cardsGrid');
+      if (profiles.length === 0) {
+        grid.innerHTML = '<p class="empty">No profiles yet — create one!</p>';
+        return;
+      }
+      grid.innerHTML = profiles.map(p => renderCard(p)).join('');
+    }
+
+    function renderCard(p) {
+      const initials = p.name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+      const avatar = p.image_url
+        ? `<img class="avatar" src="${p.image_url}" alt="${p.name}" onerror="this.style.display='none'" />`
+        : `<div class="avatar-placeholder">${initials}</div>`;
+      return `
+        <div class="profile-card" id="card-${p.id}">
+          <div class="card-banner"></div>
+          <div class="card-body">
+            ${avatar}
+            <div class="card-name">${escapeHtml(p.name)}</div>
+            ${p.role ? `<div class="card-role">${escapeHtml(p.role)}</div>` : ''}
+            ${p.bio ? `<div class="card-bio">${escapeHtml(p.bio)}</div>` : ''}
+            <button class="del-btn" onclick="deleteProfile(${p.id})">✕ Remove</button>
+          </div>
+        </div>`;
+    }
+
+    async function createProfile() {
+      const name = document.getElementById('name').value.trim();
+      if (!name) { alert('Name is required'); return; }
+      const res = await fetch(`${API}/profiles`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name,
+          role: document.getElementById('role').value.trim(),
+          bio: document.getElementById('bio').value.trim(),
+          image_url: document.getElementById('imageUrl').value.trim()
+        })
+      });
+      const profile = await res.json();
+      document.getElementById('name').value = '';
+      document.getElementById('role').value = '';
+      document.getElementById('bio').value = '';
+      document.getElementById('imageUrl').value = '';
+      loadProfiles();
+    }
+
+    async function deleteProfile(id) {
+      await fetch(`${API}/profiles/${id}`, { method: 'DELETE' });
+      loadProfiles();
+    }
+
+    function escapeHtml(s) {
+      return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    loadProfiles();
+  </script>
+</body>
+</html>
